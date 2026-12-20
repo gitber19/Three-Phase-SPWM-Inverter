@@ -28,13 +28,14 @@
 
 #include "driverlib.h"
 #include "device.h"
+#include "pins.h"
 #include <math.h>
 
 // -------------------------------------------------
-// GPIO
+// GPIO (defined in pins.h)
 // -------------------------------------------------
-#define LED1        31         // LaunchPad blue user LED (GPIO31)
-#define EN_GATE     19         // KNOWN: GPIO19 in code vs GPIO50 (diagram) vs GPIO22 (handwritten); see docs/pin-map.md
+#define LED1        PIN_LED1
+#define EN_GATE     PIN_DRV_EN_GATE
 
 // -------------------------------------------------
 // PWM settings
