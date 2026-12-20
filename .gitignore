@@ -1,0 +1,29 @@
+# CCS / C2000 build outputs
+Debug/
+Release/
+.ccs/
+.settings/
+.launches/
+*.out
+*.obj
+*.map
+*.d
+*.pp
+*.lst
+*.asm
+*.hex
+*.bin
+*.tmp
+
+# TI C2000Ware / driverlib (never commit vendor SDK copies)
+driverlib/
+C2000Ware/
+device/
+inc/
+
+# Local input staging & OS artifacts
+_inputs/
+.DS_Store
+Thumbs.db
+*.swp
+*~
