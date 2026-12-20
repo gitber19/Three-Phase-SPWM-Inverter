@@ -47,14 +47,18 @@
 #define PWM_PERIOD  5000U      // 5000 counts -> 200.0 us period (5.000 kHz) at 50 MHz TBCLK
 #define DEAD_BAND   100U       // 2 us dead-time at 50 MHz TBCLK (100 * 20 ns = 2.0 us)
 
-#define PWM_FREQ    5000.0f    // carrier frequency [Hz]
-#define SINE_FREQ   3.333f     // fundamental electrical frequency [Hz]
-#define MOD_INDEX   0.80f      // modulation index [unitless]; duty swings ~10% to 90%
+#define PWM_FREQ      5000.0f    // carrier frequency [Hz]
+#define SINE_FREQ     3.333f     // target fundamental electrical frequency [Hz]
+#define MOD_INDEX_MIN 0.10f      // safe low-modulation start [unitless]
+#define MOD_INDEX_MAX 0.40f      // capped open-loop modulation index [unitless]
+#define RAMP_RATE_HZ  1.0f       // V/f frequency ramp rate [Hz/s]
 
-#define TWO_PI      6.283185307f // 2 * pi [rad]
-#define PHASE_120   2.094395102f // 2 * pi / 3 [rad] (120 electrical degrees)
+#define TWO_PI        6.283185307f // 2 * pi [rad]
+#define PHASE_120     2.094395102f // 2 * pi / 3 [rad] (120 electrical degrees)
 
 volatile float theta = 0.0f;
+volatile float currentFreq = 0.5f;         // initial electrical frequency [Hz]
+volatile float currentModIndex = MOD_INDEX_MIN;
 volatile float angleStep = 0.0f;
 
 void initEPWM(uint32_t base)
@@ -116,6 +120,20 @@ __interrupt void epwm1ISR(void)
     float dutyB;
     float dutyC;
 
+    // Linear V/f ramp per 200 us ISR tick (1 / PWM_FREQ)
+    if(currentFreq < SINE_FREQ)
+    {
+        currentFreq += RAMP_RATE_HZ / PWM_FREQ;
+        if(currentFreq > SINE_FREQ)
+        {
+            currentFreq = SINE_FREQ;
+        }
+    }
+
+    currentModIndex = MOD_INDEX_MIN +
+                      (MOD_INDEX_MAX - MOD_INDEX_MIN) * (currentFreq / SINE_FREQ);
+    angleStep = (TWO_PI * currentFreq) / PWM_FREQ;
+
     theta += angleStep;
 
     if(theta >= TWO_PI)
@@ -124,9 +142,9 @@ __interrupt void epwm1ISR(void)
     }
 
     // Three-phase SPWM duties
-    dutyA = 0.5f + 0.5f * MOD_INDEX * sinf(theta);
-    dutyB = 0.5f + 0.5f * MOD_INDEX * sinf(theta - PHASE_120);
-    dutyC = 0.5f + 0.5f * MOD_INDEX * sinf(theta + PHASE_120);
+    dutyA = 0.5f + 0.5f * currentModIndex * sinf(theta);
+    dutyB = 0.5f + 0.5f * currentModIndex * sinf(theta - PHASE_120);
+    dutyC = 0.5f + 0.5f * currentModIndex * sinf(theta + PHASE_120);
 
     EPWM_setCounterCompareValue(EPWM1_BASE,
                                 EPWM_COUNTER_COMPARE_A,
@@ -152,7 +170,7 @@ void main(void)
     Interrupt_initModule();
     Interrupt_initVectorTable();
 
-    angleStep = (TWO_PI * SINE_FREQ) / PWM_FREQ;
+    angleStep = (TWO_PI * currentFreq) / PWM_FREQ;
 
     // Blue LED
     GPIO_setPadConfig(LED1, GPIO_PIN_TYPE_STD);
