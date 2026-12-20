@@ -76,15 +76,15 @@ void initEPWM(uint32_t base)
                                 EPWM_COUNTER_COMPARE_A,
                                 PWM_PERIOD / 2);
 
-    // ePWMxA output
+    // ePWMxA output: HIGH below CMPA (pulse centered at TBCTR = 0) so duty = CMPA / PWM_PERIOD
     EPWM_setActionQualifierAction(base,
                                   EPWM_AQ_OUTPUT_A,
-                                  EPWM_AQ_OUTPUT_HIGH,
+                                  EPWM_AQ_OUTPUT_LOW,
                                   EPWM_AQ_OUTPUT_ON_TIMEBASE_UP_CMPA);
 
     EPWM_setActionQualifierAction(base,
                                   EPWM_AQ_OUTPUT_A,
-                                  EPWM_AQ_OUTPUT_LOW,
+                                  EPWM_AQ_OUTPUT_HIGH,
                                   EPWM_AQ_OUTPUT_ON_TIMEBASE_DOWN_CMPA);
 
     // ePWMxB complementary output using dead-band
